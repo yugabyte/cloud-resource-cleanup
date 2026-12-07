@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from crc.core.cleaner import Failure, Operation, Plan, Result
+from crc.core.pricing import Estimate
 
 NIC = "NIC"
 DISK = "Disk"
@@ -96,6 +97,7 @@ class Report:
     sections: tuple[Section, ...]
     failures: tuple[Failure, ...] = ()
     by_owner: Mapping[str, tuple[str, ...]] | None = None
+    savings: Estimate | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "sections", tuple(self.sections))

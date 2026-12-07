@@ -14,6 +14,7 @@ from crc.core import age as core_age
 from crc.core import logger, policy
 from crc.core.age import AgeSpec
 from crc.core.cleaner import Candidate, Skipped
+from crc.core.pricing import EXTRA_LIFECYCLE
 
 Decision = Candidate | Skipped
 
@@ -143,4 +144,6 @@ class InstanceJudge:
             region=region,
             tags=policy.normalize_tags(tags),
             launch_time=attached,
+            instance_type=str(inst.get("InstanceType") or ""),
+            extra={EXTRA_LIFECYCLE: str(inst.get("InstanceLifecycle") or "")},
         )

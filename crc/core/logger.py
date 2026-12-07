@@ -11,6 +11,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from crc.core.pricing import Estimate
+
 ACTION_KINDS = ("would_delete", "deleted", "would_stop", "stopped")
 _DONE_KINDS = frozenset({"deleted", "stopped"})
 _OPTION_KEYS = (
@@ -140,6 +142,16 @@ class RunLog:
             logging.INFO,
             f"ACTION {kind} cloud={self.cloud} resource={self.resource} "
             f"region={region or '-'} id={resource_id} name={name or '-'}",
+        )
+
+    def savings(self, estimate: Estimate) -> None:
+        """Log the SAVINGS line: what the run removes per day, at on-demand list price."""
+        self._log(
+            logging.INFO,
+            f"SAVINGS cloud={self.cloud} resource={self.resource} operation={self.operation} "
+            f"dry_run={_flag(self.dry_run)} est_usd_per_day={estimate.usd_per_day:.2f} "
+            f"priced={estimate.priced} total={estimate.total} spot={estimate.spot} "
+            f"unpriced={_json(list(estimate.unpriced))} as_of={estimate.as_of or '-'}",
         )
 
     def skip(self, reason: str) -> None:

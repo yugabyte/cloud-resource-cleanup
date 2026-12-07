@@ -1,0 +1,33 @@
+{
+  "as_of": "2026-12-07",
+  "source": "hand-seeded starter values, not fetched; verify against the AWS Price List before trusting the totals",
+  "currency": "USD",
+  "vm": {
+    "aws": {
+      "us-east-1": {
+        "t3.medium": 0.0416,
+        "t3.large": 0.0832,
+        "m5.large": 0.096,
+        "m5.xlarge": 0.192,
+        "m5.2xlarge": 0.384,
+        "c5.xlarge": 0.17,
+        "c5.2xlarge": 0.34
+      },
+      "us-west-2": {
+        "t3.medium": 0.0416,
+        "t3.large": 0.0832,
+        "m5.large": 0.096,
+        "m5.xlarge": 0.192,
+        "m5.2xlarge": 0.384,
+        "c5.xlarge": 0.17,
+        "c5.2xlarge": 0.34
+      }
+    }
+  },
+  "disk": {
+    "aws": {
+      "us-east-1": {"gp3": 0.08, "gp2": 0.10, "io1": 0.125, "st1": 0.045, "sc1": 0.015},
+      "us-west-2": {"gp3": 0.08, "gp2": 0.10, "io1": 0.125, "st1": 0.045, "sc1": 0.015}
+    }
+  }
+}

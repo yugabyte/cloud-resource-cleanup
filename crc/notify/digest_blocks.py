@@ -17,6 +17,7 @@ from crc.notify.digest_text import (
     _group_line,
     _group_records,
     _idle_line,
+    _savings_lines,
     _stage_label,
     _status,
 )
@@ -89,6 +90,7 @@ def build_top_message(records: Sequence[DigestRecord]) -> DigestMessage:
     idle = _idle_line(records, groups)
     if idle:
         lines.append(idle)
+    lines.extend(_savings_lines(records))
     number = records[0].build_number
     blocks = [_header(number)]
     blocks.extend(_summary_sections(lines, MAX_BLOCKS - 2))

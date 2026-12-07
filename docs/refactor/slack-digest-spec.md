@@ -63,6 +63,10 @@ never share a file). UTF-8, `json.dumps(..., sort_keys=True)`.
   (what Slack shows today), including empty sections.
 - `failures`: `report.failures` (`id`, `error`), may be empty.
 - `by_owner`: `{owner: [ids]}` when the report is owner-grouped, else null (pings still posted).
+- `savings` (optional, absent when the pass was not priced): `{usd_per_day, priced, total, spot,
+  unpriced: ["type xN"], as_of, stale}`. The digest shows `~$X/day` on a summary line and adds one
+  total line for what was removed and one for what a dry run would remove. A malformed `savings`
+  is ignored; the rest of the record is still used. No version bump: readers ignore unknown keys.
 
 Readers ignore unknown keys and skip (with one WARNING) a file whose `version` is not 1 or that
 does not parse; one bad file never stops the digest.

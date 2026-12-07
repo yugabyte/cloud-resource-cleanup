@@ -35,6 +35,14 @@ Slack digest (spec in [docs/refactor/slack-digest-spec.md](../../docs/refactor/s
 - `build_messages()`: top message then replies, per channel (module digest_post.py).
 - `post_digest()`: posts each channel's top message and its replies in the thread; returns the number of channels whose top message failed.
 
+Unpriced-resource artifact (module artifact.py):
+
+- `ArtifactTarget`: the artifact directory and the Jenkins run facts the notifier writes into its file.
+- `build_artifact()`: the version 1 file content of a report, a plain dict: run facts, totals and one entry per resource the price table could not price (id, name, region, kind, type, size, reason); pure.
+- `artifact_name()`: the file name, UTC time, pid and a random hex.
+- `write_artifact()`: writes the file atomically (temp file, then a rename) and creates the directory.
+- `ArtifactNotifier`: writes one file per report that has at least one unpriced resource; dry runs included; fail open.
+
 InfluxDB (module influx.py):
 
 - `InfluxNotifier`: writes one point per report section; every write is caught and printed; fail open.
@@ -61,6 +69,10 @@ InfluxDB (module influx.py):
   cannot be written it logs one warning and posts the messages directly. Without a target the
   behaviour is unchanged. The digest poster only reads records and posts; a failed post of one
   channel or reply is logged and the other channels are still posted.
+- With an artifact target (`CRC_ARTIFACT_DIR` set, read in `crc/cli`) `ArtifactNotifier` writes
+  a JSON file per report that has unpriced resources, for Jenkins `archiveArtifacts`. Without
+  the variable nothing is written. A write error is logged as one warning and never affects a
+  cleanup; the file is advisory and is written after the resources were acted on.
 - This package imports `crc.core` only: never `crc.aws`, `crc.azu`, `crc.gcp`, `crc.oci` or
   `crc.service`, and `crc.core` never imports it (import-linter contracts in `pyproject.toml`).
 - Log messages and printed messages are part of the behaviour; keep them identical.

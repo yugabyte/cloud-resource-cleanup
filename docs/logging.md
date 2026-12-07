@@ -35,6 +35,7 @@ ACTION <kind> cloud=<c> resource=<r> region=<region|-> id=<id> name=<name|->
 SKIPPED cloud=<c> resource=<r> reason=<reason> count=<n>
 ERRORS count=<n>
 FAILED cloud=<c> resource=<r> region=<region|-> id=<id> error=<ExceptionType>: <message>
+SAVINGS cloud=<c> resource=<r> operation=<op> dry_run=<true|false> est_usd_per_day=<n.nn> priced=<n> total=<n> spot=<n> unpriced=<json list> as_of=<date|->
 RESULT cloud=<c> resource=<r> operation=<op> dry_run=<true|false> selected=<n> done=<n> failed=<n> skipped=<n> regions=<n> regions_skipped=<n> duration_s=<int>
 ```
 
@@ -45,6 +46,10 @@ RESULT cloud=<c> resource=<r> operation=<op> dry_run=<true|false> selected=<n> d
   skipped region never logs one). It still counts in `regions=`.
 - `--scan_tag` (`crc/cli/scan.py`) is wrapped like a cleaner pass: one `RUN START` / `RESULT` pair
   per cloud with `resource=vm operation=scan dry_run=true`; `RESULT` shows `selected=0 done=0`.
+- `SAVINGS` is one INFO line per pass that acted on (or, in a dry run, would act on) a priced kind
+  (AWS VM and disk): the estimated cost removed per day at on-demand list price. `priced` of `total`
+  resources had a price; `unpriced` lists the types without one (`"m9g.large x2"`) and `spot` the spot
+  VMs left unpriced. It is advisory: it never changes what is selected, deleted or stopped.
 - `ACTION` kind is one of `would_delete`, `deleted`, `would_stop`, `stopped`; one line per resource
   acted on (or that would be in a dry run).
 - `RunLog.skip(reason)` counts a skipped resource under a short snake_case reason (`too_young`,

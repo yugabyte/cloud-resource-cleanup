@@ -21,6 +21,7 @@ from crc.aws._common import group_by_region
 from crc.aws.connectivity import CONNECTIVITY_ERRORS
 from crc.core import logger, policy
 from crc.core.cleaner import Candidate, Cleaner, Failure, Operation, Plan, Result, RunContext
+from crc.core.pricing import EXTRA_SIZE_GB, EXTRA_VOLUME_TYPE
 from crc.core.registry import register
 
 from .client import DiskRuntime, Ec2Client
@@ -195,7 +196,11 @@ class DiskCleaner:
             region=region,
             state="available",
             launch_time=volume.get("CreateTime"),
-            extra={"VolumeId": volume.get("VolumeId")},
+            extra={
+                "VolumeId": volume.get("VolumeId"),
+                EXTRA_SIZE_GB: volume.get("Size"),
+                EXTRA_VOLUME_TYPE: volume.get("VolumeType"),
+            },
         )
 
     def _delete_volume(self, client: Ec2Client, candidate: Candidate) -> Failure | None:

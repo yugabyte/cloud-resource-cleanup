@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from crc.core.pricing import Estimate
+
 logger = logging.getLogger(__name__)
 
 RECORD_VERSION = 1
@@ -34,6 +36,7 @@ class DigestRecord:
     sections: tuple[SectionData, ...]
     failures: tuple[FailureData, ...]
     by_owner: dict[str, tuple[str, ...]] | None
+    savings: Estimate | None = None
 
     @property
     def owner_grouped(self) -> bool:
@@ -85,6 +88,24 @@ def _by_owner(value: Any) -> dict[str, tuple[str, ...]] | None:
     return {str(owner): _ids(ids) for owner, ids in value.items()}
 
 
+def _savings(value: Any) -> Estimate | None:
+    """The optional savings estimate; a malformed one is dropped, the record is still used."""
+    if not isinstance(value, Mapping):
+        return None
+    try:
+        return Estimate(
+            usd_per_day=float(value.get("usd_per_day", 0)),
+            priced=int(value.get("priced", 0)),
+            total=int(value.get("total", 0)),
+            spot=int(value.get("spot", 0)),
+            unpriced=tuple(str(item) for item in value.get("unpriced", [])),
+            as_of=str(value.get("as_of") or ""),
+            stale=bool(value.get("stale")),
+        )
+    except (TypeError, ValueError):
+        return None
+
+
 def _parse(data: Any) -> DigestRecord:
     """Turn the decoded JSON into a record; any shape problem raises ValueError."""
     if not isinstance(data, Mapping):
@@ -111,6 +132,7 @@ def _parse(data: Any) -> DigestRecord:
             sections=_sections(data.get("sections", [])),
             failures=_failures(data.get("failures")),
             by_owner=_by_owner(data.get("by_owner")),
+            savings=_savings(data.get("savings")),
         )
     except (AttributeError, TypeError) as e:
         raise ValueError(f"bad shape: {e}") from e

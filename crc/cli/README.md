@@ -29,6 +29,10 @@ plain `dict`, as on `main`.
 - `read_digest_target()`: the Slack digest target (the CRC_SLACK_DIGEST_DIR directory and the Jenkins STAGE_NAME, BUILD_URL, BUILD_NUMBER, JOB_NAME), or None when the directory variable is unset or empty (module digest_target.py).
 - `main()` of module digest.py (run by the root script crc_digest.py with --dir and --dry_run) returns the exit status: reads SLACK_BOT_TOKEN (2 when missing, except in dry run), drops records whose build is not BUILD_NUMBER (when set), builds the WebClient, posts the digest (1 when a channel's top message failed, else 0); dry run prints the Block Kit JSON.
 - `attach_digest()`: gives each Slack notifier of a pair the digest target; with it the notifier writes a digest record instead of posting the channel messages (module bridge.py).
+- `read_artifact_target()`: the unpriced-resource artifact target (the CRC_ARTIFACT_DIR directory and the Jenkins STAGE_NAME, BUILD_URL, BUILD_NUMBER, JOB_NAME), or None when the directory variable is unset or empty (module artifact_target.py).
+- `load_table()`: the packaged on-demand price table (the data file prices.json); an empty table with one WARNING when the file is missing or broken, so every resource is then reported as unpriced (module prices.py).
+- `parse_table()`: the price table of a JSON text; raises ValueError for a wrong shape or a price that is not a positive number (module prices.py).
+- `make_pricer()`: the pricer the engine bridge passes to the engine run; it prices a finished pass and changes nothing the pass did (module prices.py).
 - `route_for()`: the route of a (cloud, kind) pair, or None when the pair is not in the route tables (module bridge.py).
 - `is_routed_kind()`: True when at least one cloud routes the kind.
 - `run_routed()`: run one routed pair through the engine with its notifiers.

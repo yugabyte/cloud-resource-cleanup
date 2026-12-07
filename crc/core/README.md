@@ -136,6 +136,16 @@ Kinds (module kinds.py). The one table of resource kinds; the parser choices, th
 - `KINDS_BY_NAME`: lookup of a kind by name.
 - `AWS_ONLY_MESSAGE`: the unsupported-pair message template of the AWS-only kinds (snapshot).
 
+Pricing (module pricing.py). Pure estimate of the cost a pass removes, at on-demand list price.
+`PriceTable` holds dollars per hour for VMs and dollars per GB-month for disks by cloud, region and
+type; `estimate()` prices the VM and disk candidates a pass acted on (a stop prices VMs only) and
+returns an `Estimate` (dollars per day, priced and total counts, spot count, unpriced types, the
+table date and whether it is older than 90 days), or None when no VM or disk was acted on. A
+resource without a price is counted as unpriced, never as zero; a spot VM is counted and left
+unpriced. Each one is also kept as an `UnpricedItem` (id, name, region, kind, type, size and a reason: no price for the type or the region, spot, or a bad size), which the unpriced-resource artifact lists. `combine()` sums estimates and `describe()` is the one line the console and Slack show.
+The engine attaches the estimate to the savings field of the report and logs one SAVINGS line; an error in pricing
+is logged and never stops a pass.
+
 Engine (module engine.py). Orchestration only; Slack and Influx senders are injected.
 
 - `run()`: for each selected pair build the cleaner from a Registry, check supports, plan(), apply() only when not a dry run, build the Report and call the notifiers in order; cleaner errors propagate.

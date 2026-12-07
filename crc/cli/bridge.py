@@ -9,8 +9,10 @@ are looked up in this module at call time, the seam the CLI parity tests patch.
 from datetime import UTC, datetime
 from typing import Any
 
+from crc.cli.artifact_target import read_artifact_target
 from crc.cli.digest_target import read_digest_target
 from crc.cli.inputs import Options, Targets
+from crc.cli.prices import load_table, make_pricer
 from crc.cli.routes import NotifyMode, Route
 from crc.cli.routes import aws as aws_routes
 from crc.cli.routes import azu as azu_routes
@@ -19,6 +21,7 @@ from crc.cli.routes import oci as oci_routes
 from crc.core import engine, registry
 from crc.core.cleaner import Candidate, Cleaner, Operation, Plan, Result, RunContext
 from crc.core.selection import Selection
+from crc.notify.artifact import ArtifactNotifier
 from crc.notify.influx import InfluxNotifier
 from crc.notify.slack import SlackNotifier
 from crc.service import Service
@@ -153,7 +156,11 @@ def run_routed(
         cleaners, deferred = _deferring(cleaners, str(cloud), str(kind))
     notifiers = build_notifiers(crc, route)
     attach_digest(crc, kind, notifiers)
-    outcomes = engine.run(selection, context, cleaners, notifiers)
+    artifact = read_artifact_target(kind)
+    if artifact is not None:
+        notifiers.append(ArtifactNotifier(artifact))
+    pricer = make_pricer(load_table())
+    outcomes = engine.run(selection, context, cleaners, notifiers, pricer)
     for cleaner in deferred:
         if cleaner.error is not None:
             raise cleaner.error

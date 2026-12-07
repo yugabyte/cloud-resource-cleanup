@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from crc.core.pricing import Estimate
 from crc.core.report import Report
 
 RECORD_VERSION = 1
@@ -51,7 +52,7 @@ def build_record(
         if report.by_owner is None
         else {owner: list(ids) for owner, ids in report.by_owner.items()}
     )
-    return {
+    record: dict[str, Any] = {
         "version": RECORD_VERSION,
         "written_at": _utc(now).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "channel": channel,
@@ -73,6 +74,22 @@ def build_record(
         ],
         "failures": [{"id": f.id, "error": f.error} for f in report.failures],
         "by_owner": by_owner,
+    }
+    if report.savings is not None:
+        record["savings"] = _savings(report.savings)
+    return record
+
+
+def _savings(estimate: Estimate) -> dict[str, Any]:
+    """The optional `savings` key: readers that do not know it ignore it."""
+    return {
+        "usd_per_day": round(estimate.usd_per_day, 2),
+        "priced": estimate.priced,
+        "total": estimate.total,
+        "spot": estimate.spot,
+        "unpriced": list(estimate.unpriced),
+        "as_of": estimate.as_of,
+        "stale": estimate.stale,
     }
 
 

@@ -4,6 +4,7 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from crc.core.pricing import Estimate, combine, describe
 from crc.notify.digest_load import DigestRecord
 
 FAILURE_ERROR_CHARS = 200
@@ -56,6 +57,7 @@ class _Group:
     failed: int
     owners: bool
     by_label: tuple[tuple[str, int], ...] = ()
+    savings: Estimate | None = None
 
 
 def _label_counts(members: Sequence[DigestRecord]) -> tuple[tuple[str, int], ...]:
@@ -70,6 +72,12 @@ def _label_counts(members: Sequence[DigestRecord]) -> tuple[tuple[str, int], ...
 
 def _group_key(record: DigestRecord) -> tuple[str, str, str, str, bool]:
     return (record.cloud, _stage_label(record), record.kind, record.operation, record.dry_run)
+
+
+def _combined(members: Sequence[DigestRecord]) -> Estimate | None:
+    """The sum of the savings estimates of `members`; None when none of them has one."""
+    found = [r.savings for r in members if r.savings is not None]
+    return combine(found) if found else None
 
 
 def _group_records(records: Sequence[DigestRecord]) -> list[_Group]:
@@ -93,6 +101,7 @@ def _group_records(records: Sequence[DigestRecord]) -> list[_Group]:
                 failed=sum(len(r.failures) for r in members),
                 owners=any(r.owner_grouped for r in members),
                 by_label=_label_counts(members),
+                savings=_combined(members),
             )
         )
     return sorted(groups, key=lambda g: (g.cloud, g.label, g.verb))
@@ -108,6 +117,8 @@ def _group_line(group: _Group) -> str:
         parts.append(f"{counts} {group.verb}")
     elif group.found or not group.failed:
         parts.append(f"{group.found} {group.verb}")
+    if group.savings is not None and group.savings.priced:
+        parts.append(f"~${group.savings.usd_per_day:,.2f}/day")
     if group.owners:
         parts.append("owners pinged separately")
     if group.failed:
@@ -123,6 +134,19 @@ def _idle_line(records: Sequence[DigestRecord], groups: Sequence[_Group]) -> str
     if not groups:
         return f"✅ Nothing to clean ({idle} checks)"
     return f"✅ {idle} other checks found nothing"
+
+
+def _savings_lines(records: Sequence[DigestRecord]) -> list[str]:
+    """One line for what was removed and one for what a dry run would remove (when any)."""
+    lines = []
+    for dry_run, title in (
+        (False, "Est. cost removed"),
+        (True, "Est. cost a dry run would remove"),
+    ):
+        found = [r.savings for r in records if r.dry_run is dry_run and r.savings is not None]
+        if found:
+            lines.append(f"💰 {title}: {_escape(describe(combine(found)))}")
+    return lines
 
 
 def _fallback_text(build_number: str | None, groups: Sequence[_Group]) -> str:
